@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OneFin | Advanced Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --pink: #d63384; --light-pink: #fff5f7; --border: #ffd1dc; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light-pink); margin: 0; padding: 20px; color: #333; }
+        .wrapper { max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+        
+        /* Left Panel Controls */
+        .controls { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(214,51,132,0.1); height: fit-content; }
+        h2 { color: var(--pink); font-size: 1.2rem; margin-top: 0; border-bottom: 2px solid var(--light-pink); padding-bottom: 10px; }
+        label { display: block; font-size: 0.8rem; font-weight: bold; margin-top: 15px; color: #666; }
+        input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid var(--border); border-radius: 10px; box-sizing: border-box; font-size: 1rem; }
+        
+        /* Right Panel Content */
+        .main-panel { display: flex; flex-direction: column; gap: 20px; }
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .visuals { display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; }
+        
+        .big-num { font-size: 1.8rem; font-weight: 800; color: var(--pink); display: block; }
+        .small-label { font-size: 0.7rem; color: #999; text-transform: uppercase; letter-spacing: 1px; }
+        canvas { width: 100% !important; height: auto !important; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="controls">
+        <h2>System Inputs</h2>
+        <label>Monthly Revenue ($)</label>
+        <input type="number" id="rev" value="125000" oninput="updateAll()">
+        
+        <label>Operational Expense (%)</label>
+        <input type="number" id="exp" value="45" oninput="updateAll()">
+
+        <label>Growth Multiplier (x)</label>
+        <input type="number" id="growth" value="1.2" step="0.1" oninput="updateAll()">
+        
+        <p style="font-size: 0.7rem; color: #999; margin-top: 30px;">
+            This dashboard simulates P&L distribution and future growth projections for OneFin assets.
+        </p>
+    </div>
+
+    <div class="main-panel">
+        <div class="stats-row">
+            <div class="card">
+                <span class="small-label">Net Monthly Profit</span>
+                <span class="big-num" id="profit-text">$0</span>
+            </div>
+            <div class="card">
+                <span class="small-label">Yearly Projection</span>
+                <span class="big-num" id="year-text" style="color: #444;">$0</span>
+            </div>
+        </div>
+
+        <div class="visuals">
+            <div class="card">
+                <span class="small-label">P&L Breakdown</span>
+                <canvas id="donutChart"></canvas>
+            </div>
+            <div class="card">
+                <span class="small-label">6-Month Growth Projection</span>
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let donut, line;
+
+function updateAll() {
+    const revenue = parseFloat(document.getElementById('rev').value) || 0;
+    const expPercent = parseFloat(document.getElementById('exp').value) || 0;
+    const growthMod = parseFloat(document.getElementById('growth').value) || 1;
+
+    const expenses = revenue * (expPercent / 100);
+    const profit = revenue - expenses;
+    const yearly = profit * 12;
+
+    // Update Text
+    document.getElementById('profit-text').innerText = "$" + profit.toLocaleString();
+    document.getElementById('year-text').innerText = "$" + yearly.toLocaleString();
+
+    // Chart 1: Donut (Profit vs Loss)
+    if (donut) donut.destroy();
+    donut = new Chart(document.getElementById('donutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Profit', 'Expenses'],
+            datasets: [{
+                data: [profit, expenses],
+                backgroundColor: ['#d63384', '#ffe4e9'],
+                borderWidth: 0
+            }]
+        },
+        options: { cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Chart 2: Line (Growth Trend)
+    if (line) line.destroy();
+    const months = ['Month 1', 'Month 2', 'Month 3', 'Month 4', 'Month 5', 'Month 6'];
+    const trendData = months.map((m, i) => profit * Math.pow(growthMod, i));
+
+    line = new Chart(document.getElementById('lineChart'), {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: [{
+                label: 'Projected Profit',
+                data: trendData,
+                borderColor: '#d63384',
+                backgroundColor: 'rgba(214, 51, 132, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: { 
+            scales: { y: { display: false }, x: { grid: { display: false } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+// Ensure library is loaded before running
+window.onload = function() {
+    if (typeof Chart === 'undefined') {
+        alert("Please connect to the internet to load the graphs!");
+    } else {
+        updateAll();
+    }
+};
+</script>
+
+</body>
+</html>
